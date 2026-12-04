@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Status colors: always paired with a text label, never color alone -->
+    <color name="status_expired">#C62828</color>
+    <color name="status_soon">#E65100</color>
+    <color name="status_out">#6A1B9A</color>
+    <color name="status_low">#1565C0</color>
+</resources>
