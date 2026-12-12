@@ -15,18 +15,25 @@ import com.example.pantrypall.R
 import com.example.pantrypall.data.AuthResult
 import com.example.pantrypall.databinding.FragmentLoginBinding
 
-class LoginFragment : Fragment() {
+
+// login screen. This will handles login and creating an account
+class LoginFragment : Fragment()
+{
     private var _b: FragmentLoginBinding? = null
     private val b get() = _b!!
     private val vm: LoginViewModel by viewModels()
-    private var registerMode = false
+    private var registerMode = false  // false = Log in, true = Create account
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
+
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View
+    {
         _b = FragmentLoginBinding.inflate(inflater, container, false)
         return b.root
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?)  // if already signin from last session, skip to go straight to dashoard
+    {
         // Already signed in from a previous session? Skip straight to the dashboard.
         vm.restoreSession { signedIn -> if (signedIn && _b != null) goToDashboard() }
 
@@ -42,7 +49,7 @@ class LoginFragment : Fragment() {
             clearErrors()
             renderMode()
         }
-        vm.busy.observe(viewLifecycleOwner) { busy ->
+        vm.busy.observe(viewLifecycleOwner) { busy -> // Disable the buttons while the database is working, so the user can't tap twice.
             b.primaryButton.isEnabled = !busy
             b.toggleModeButton.isEnabled = !busy
         }
@@ -63,14 +70,16 @@ class LoginFragment : Fragment() {
         b.passwordInput.imeOptions = EditorInfo.IME_ACTION_DONE
     }
 
-    private fun clearErrors() {
+    private fun clearErrors()
+    {
         b.usernameLayout.error = null
         b.emailLayout.error = null
         b.passwordLayout.error = null
         b.errorText.isVisible = false
     }
 
-    private fun submit() {
+    private fun submit()
+    {
         clearErrors()
         val username = b.usernameInput.text.toString().trim()
         val email = b.emailInput.text.toString().trim()
@@ -88,7 +97,8 @@ class LoginFragment : Fragment() {
         else vm.login(username, password, ::handle)
     }
 
-    private fun handle(result: AuthResult) {
+    private fun handle(result: AuthResult)
+    {
         if (_b == null) return
         if (result.user != null) {
             goToDashboard()
@@ -98,19 +108,22 @@ class LoginFragment : Fragment() {
         }
     }
 
-    private fun goToDashboard() {
+    private fun goToDashboard()
+    {
         val nav = findNavController()
         if (nav.currentDestination?.id == R.id.loginFragment) {
             nav.navigate(R.id.action_login_to_dashboard)
         }
     }
 
-    private fun hideKeyboard() {
+    private fun hideKeyboard()
+    {
         val imm = requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.hideSoftInputFromWindow(b.root.windowToken, 0)
     }
 
-    override fun onDestroyView() {
+    override fun onDestroyView()
+    {  // Clear the binding when the screen is destroyed, so the old screen isn't kept in memory.
         super.onDestroyView()
         _b = null
     }

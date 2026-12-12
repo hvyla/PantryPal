@@ -7,12 +7,16 @@ import androidx.lifecycle.viewModelScope
 import com.example.pantrypall.PantryApp
 import com.example.pantrypall.data.AuthResult
 import kotlinx.coroutines.launch
-
+// login fragment will need this class to login or register
+// this class passes the request to the repository
 class LoginViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = getApplication<PantryApp>().repository
 
     val busy = MutableLiveData(false)
 
+
+    // Checks if a user is still logged in from last time
+    // onDone gets true or false, and LoginFragment skips to the Dashboard if true
     fun restoreSession(onDone: (Boolean) -> Unit) {
         viewModelScope.launch { onDone(repo.restoreSession()) }
     }

@@ -14,7 +14,7 @@ import com.example.pantrypall.databinding.FragmentProfileBinding
 import com.example.pantrypall.util.DateUtils
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-
+ // profile screen
 class ProfileFragment : Fragment() {
     private var _b: FragmentProfileBinding? = null
     private val b get() = _b!!
@@ -22,13 +22,15 @@ class ProfileFragment : Fragment() {
     private var editing = false
     private var user: User? = null
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View
+    {
         _b = FragmentProfileBinding.inflate(inflater, container, false)
         return b.root
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        setEditing(false)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?)
+    {
+        setEditing(false) // start as read only
 
         vm.user.observe(viewLifecycleOwner) { u ->
             user = u
@@ -59,24 +61,24 @@ class ProfileFragment : Fragment() {
         b.memberSince.text = "Member since ${DateUtils.display(u.createdAt / 86_400_000L)}"
     }
 
-    /** Fields are read-only until the user taps Edit (R.12). */
-    private fun setEditing(on: Boolean) {
+    private fun setEditing(on: Boolean)  // fields are in read only unless is tap edit
+    {
         editing = on
         b.usernameInput.isEnabled = on
         b.emailInput.isEnabled = on
         b.usernameLayout.error = null
         b.emailLayout.error = null
         b.editButton.text = if (on) "Save changes" else "Edit profile"
-        b.cancelButton.isVisible = on
+        b.cancelButton.isVisible = on // Cancel only shows while editing
     }
 
     private fun save() {
         b.usernameLayout.error = null
         b.emailLayout.error = null
         vm.save(b.usernameInput.text.toString(), b.emailInput.text.toString()) { result ->
-            if (_b == null) return@save
+            if (_b == null) return@save // incase if user left the screen before saving finished
             if (result.error != null) {
-                // Show the message on the field it is about (RU.3)
+                // Show the message on the field it is about
                 if (result.error.contains("email", ignoreCase = true)) b.emailLayout.error = result.error
                 else b.usernameLayout.error = result.error
             } else {
@@ -87,7 +89,8 @@ class ProfileFragment : Fragment() {
         }
     }
 
-    override fun onDestroyView() {
+    override fun onDestroyView()  // Clear the binding when the screen is gone, to avoid a memory leak.
+    {
         super.onDestroyView()
         _b = null
     }
