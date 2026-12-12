@@ -85,7 +85,7 @@ class LoginFragment : Fragment()
         val email = b.emailInput.text.toString().trim()
         val password = b.passwordInput.text.toString()
 
-        // Reject empty fields (R.1) and say which field is the problem (RU.3)
+        // Reject empty fields, and say which field is the problem
         var ok = true
         if (username.isEmpty()) { b.usernameLayout.error = "Enter your username"; ok = false }
         if (registerMode && email.isEmpty()) { b.emailLayout.error = "Enter your email"; ok = false }

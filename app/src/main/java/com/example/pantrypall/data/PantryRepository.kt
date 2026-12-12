@@ -11,30 +11,31 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Result of a sign-in / register / profile call: either a user or a readable error message. */
+// Success = user is filled in. Failure = error has a message to show on screen.
 class AuthResult(val user: User? = null, val error: String? = null)
 
 /**
- * Single access point for all data (RM.3). UI code never touches SQL.
- * Every item list is scoped to the signed-in user.
+ * Single access point for all data, UI code never touches SQL.
+ * Every item list is scoped to the signed in user.
  */
-class PantryRepository(context: Context) {
+class PantryRepository(context: Context) { // Every ViewModel goes through this class to read or save anything
     private val db = PantryDatabase(context.applicationContext)
     private val session = SessionManager(context.applicationContext)
 
+    // Pattern used 3 times below: a private MutableLiveData (only this class can change it)
+    // and a public LiveData (screens can only watch it, not change it)
+    // When the private one changes, every screen watching the public one updates
     private val _currentUser = MutableLiveData<User?>(null)
     val currentUser: LiveData<User?> = _currentUser
-
     private val _items = MutableLiveData<List<PantryItem>>(emptyList())
     val items: LiveData<List<PantryItem>> = _items
-
     private val _manual = MutableLiveData<List<ManualEntry>>(emptyList())
     val manualEntries: LiveData<List<ManualEntry>> = _manual
-
     private val userId: Long get() = _currentUser.value?.id ?: -1L
 
-    // ---------------------------------------------------------------- accounts
+    // ---------------------- accounts
 
-    /** Called at app start: re-opens the previous session if the account still exists. */
+    //  re opens the previous session if the account still exists
     suspend fun restoreSession(): Boolean = withContext(Dispatchers.IO) {
         if (_currentUser.value != null) return@withContext true
         val id = session.userId
@@ -53,12 +54,12 @@ class PantryRepository(context: Context) {
     suspend fun register(username: String, email: String, password: String): AuthResult =
         withContext(Dispatchers.IO) {
             val name = username.trim()
-            val mail = email.trim()
+            val mail = email.trim() // // Check the input first. Each check returns an error message, or null if it's OK.
             validateUsername(name)?.let { return@withContext AuthResult(error = it) }
             validateEmail(mail)?.let { return@withContext AuthResult(error = it) }
             if (password.length < 6) return@withContext AuthResult(error = "Password must be at least 6 characters.")
             try {
-                val salt = PasswordHasher.newSalt()
+                val salt = PasswordHasher.newSalt() //// Make a random salt, then save only the salt / hash, never the real password
                 val cv = ContentValues().apply {
                     put("username", name)
                     put("email", mail)
@@ -105,6 +106,7 @@ class PantryRepository(context: Context) {
         _manual.postValue(emptyList())
     }
 
+    // Saves a new username/email for the logged-in user, after checking them
     suspend fun updateProfile(username: String, email: String): AuthResult = withContext(Dispatchers.IO) {
         val name = username.trim()
         val mail = email.trim()
@@ -123,7 +125,8 @@ class PantryRepository(context: Context) {
         }
     }
 
-    private fun startSession(user: User) {
+    private fun startSession(user: User) // remember id so app can skip login, load what they had
+    {
         session.userId = user.id
         _currentUser.postValue(user)
         loadAll(user.id)
@@ -134,7 +137,8 @@ class PantryRepository(context: Context) {
             "SELECT id, username, email, created_at FROM users WHERE id = ?", arrayOf(id.toString())
         ).use { c -> if (c.moveToFirst()) User(c.getLong(0), c.getString(1), c.getString(2), c.getLong(3)) else null }
 
-    private fun validateUsername(name: String): String? = when {
+    private fun validateUsername(name: String): String? = when  // username rule!!
+    {
         name.isEmpty() -> "Enter a username."
         name.length < 3 || name.length > 30 -> "Username must be 3 to 30 characters."
         !name.all { it.isLetterOrDigit() || it == '_' || it == '.' || it == '-' } ->
@@ -142,15 +146,16 @@ class PantryRepository(context: Context) {
         else -> null
     }
 
-    private fun validateEmail(mail: String): String? = when {
+    private fun validateEmail(mail: String): String? = when // Uses Android's built-in email pattern to check the format
+    {
         mail.isEmpty() -> "Enter an email address."
         !android.util.Patterns.EMAIL_ADDRESS.matcher(mail).matches() -> "Enter a valid email address."
         else -> null
     }
 
-    // ---------------------------------------------------------------- items
+    // -------------------------------- items
 
-    /** Returns null on success or a readable error message. All writes are single transactions (RDB.6). */
+    // Returns null on success or a readable error message
     suspend fun saveItem(item: PantryItem): String? = withContext(Dispatchers.IO) {
         if (userId < 0) return@withContext "You are signed out. Please sign in again."
         if (item.name.isBlank()) return@withContext "Item name is required."
@@ -173,7 +178,8 @@ class PantryRepository(context: Context) {
                     put("notes", item.notes.trim())
                     put("updated_at", now)
                 }
-                if (item.id == 0L) {
+                if (item.id == 0L) //  id 0 = brandnew item, INSERT a new row
+                {
                     cv.put("created_at", now)
                     w.insertOrThrow("items", null, cv)
                 } else {
@@ -200,11 +206,12 @@ class PantryRepository(context: Context) {
         }
     }
 
-    /** Quick +/- on the list. Quantity never goes below zero. */
-    suspend fun adjustQuantity(item: PantryItem, delta: Double): String? =
+    // Quick +/- on the list so Quantity never goes below zero.
+    suspend fun adjustQuantity(item: PantryItem, delta: Double): String? = // makes a copy of the item with only the quantity changed, then saves it
         saveItem(item.copy(quantity = (item.quantity + delta).coerceAtLeast(0.0)))
 
-    /** Adds a few example items so a new account does not start with an empty screen. */
+    // Adds a few example items so a new account does not start with an empty screen, alllowed the user
+    // to have an idea of what to do
     suspend fun addSampleItems(): String? {
         val today = DateUtils.todayEpochDay()
         val samples = listOf(
@@ -227,8 +234,9 @@ class PantryRepository(context: Context) {
         return null
     }
 
-    // ---------------------------------------------------------------- manual shopping entries
+    // ------------------------------------- manual shopping entries
 
+    // Adds an item the user typed into the shopping list themselves
     suspend fun addManualEntry(name: String): String? = withContext(Dispatchers.IO) {
         val clean = name.trim()
         if (clean.isEmpty()) return@withContext "Enter an item name."
@@ -243,7 +251,7 @@ class PantryRepository(context: Context) {
             "Could not add the item."
         }
     }
-
+// remmoves a type in item from shopping entry, for when user checks it off as bought
     suspend fun removeManualEntry(id: Long): String? = withContext(Dispatchers.IO) {
         try {
             db.writableDatabase.delete("shopping_manual", "id = ? AND user_id = ?", arrayOf(id.toString(), userId.toString()))
@@ -255,6 +263,8 @@ class PantryRepository(context: Context) {
     }
 
     // ---------------------------------------------------------------- loading
+    // These functions read from the database and push the results into the LiveData,
+    // which makes every screen watching it update automatically
 
     private fun loadAll(uid: Long) { loadItems(uid); loadManual(uid) }
 
@@ -276,7 +286,7 @@ class PantryRepository(context: Context) {
         ).use { c -> while (c.moveToNext()) list.add(ManualEntry(c.getLong(0), c.getString(1), c.getLong(2))) }
         _manual.postValue(list)
     }
-
+    // Turns one database row into a PantryItem object
     private fun Cursor.toItem() = PantryItem(
         id = getLong(0), userId = getLong(1), name = getString(2), quantity = getDouble(3),
         unit = getString(4), category = getString(5), location = getString(6),

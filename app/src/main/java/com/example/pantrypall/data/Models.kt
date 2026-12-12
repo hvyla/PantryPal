@@ -1,13 +1,15 @@
 package com.example.pantrypall.data
-
-data class User(
+// class to hold all data values
+data class User
+    (
     val id: Long,
     val username: String,
     val email: String,
     val createdAt: Long
-)
+    )
 
-data class PantryItem(
+data class PantryItem // food item in the pantry matches row in the items database table
+    (
     val id: Long = 0,
     val userId: Long = 0,
     val name: String,
@@ -15,22 +17,23 @@ data class PantryItem(
     val unit: String,
     val category: String,
     val location: String,
-    /** Expiration as epoch day, or null if the food does not expire / is unknown. */
     val expiresOn: Long?,
     val minQuantity: Double,
     val notes: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = createdAt
-)
+    )
 
-/** A shopping-list entry the user typed in themselves (suggestions are derived, not stored). */
-data class ManualEntry(
+
+data class ManualEntry
+    (
     val id: Long,
     val name: String,
     val createdAt: Long
-)
+    )
 
-object Options {
+object Options // fixed choice
+{
     val LOCATIONS = listOf("Pantry", "Refrigerator", "Freezer", "Other")
     val CATEGORIES = listOf(
         "Produce", "Dairy & Eggs", "Meat & Seafood", "Grains & Bread", "Canned & Jarred",

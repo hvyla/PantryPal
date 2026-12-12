@@ -4,7 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-/** Local SQLite file. Schema is created on first run and upgraded in [onUpgrade] without deleting data. */
+// Local SQLite file
 class PantryDatabase(context: Context) : SQLiteOpenHelper(context, "pantrypal.db", null, 1) {
 
     override fun onConfigure(db: SQLiteDatabase) {
@@ -12,7 +12,7 @@ class PantryDatabase(context: Context) : SQLiteOpenHelper(context, "pantrypal.db
         db.setForeignKeyConstraintsEnabled(true)
     }
 
-    override fun onCreate(db: SQLiteDatabase) {
+    override fun onCreate(db: SQLiteDatabase) { // table 1 for user account
         db.execSQL(
             """CREATE TABLE users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -23,7 +23,7 @@ class PantryDatabase(context: Context) : SQLiteOpenHelper(context, "pantrypal.db
                 created_at INTEGER NOT NULL
             )"""
         )
-        db.execSQL(
+        db.execSQL( // table 2 for pantry items
             """CREATE TABLE items (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -39,9 +39,9 @@ class PantryDatabase(context: Context) : SQLiteOpenHelper(context, "pantrypal.db
                 updated_at INTEGER NOT NULL
             )"""
         )
-        db.execSQL("CREATE INDEX idx_items_user ON items(user_id)")
-        db.execSQL(
-            """CREATE TABLE shopping_manual (
+        db.execSQL("CREATE INDEX idx_items_user ON items(user_id)") // An index makes "find all items for this user"
+        db.execSQL( // shopping list items that user can typed in by hand
+            """CREATE TABLE shopping_manual (  
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 name TEXT NOT NULL,
@@ -50,8 +50,8 @@ class PantryDatabase(context: Context) : SQLiteOpenHelper(context, "pantrypal.db
         )
         db.execSQL("CREATE INDEX idx_shopping_user ON shopping_manual(user_id)")
     }
-
+// for future update on our project version, we can change the tables here without deleting user's saved data
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Version 1 is the first schema. Add migrations here (ALTER TABLE ...) in later versions.
+
     }
 }
