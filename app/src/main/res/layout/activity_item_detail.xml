@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Item details screen (ItemDetailActivity). A ScrollView so it still fits on small screens
+     or in landscape -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/detailRoot"
     android:layout_width="match_parent"
@@ -10,6 +12,7 @@
         android:orientation="vertical"
         android:padding="24dp">
 
+        <!-- Item name as the title, then one line for each detail. The text is set in code -->
         <TextView
             android:id="@+id/detailName"
             style="@style/Text.Title"
@@ -58,6 +61,7 @@
             android:layout_marginTop="10dp"
             android:textSize="18sp" />
 
+        <!-- Sends the result back to the Pantry page -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/usedButton"
             android:layout_width="match_parent"
@@ -65,6 +69,7 @@
             android:layout_marginTop="32dp"
             android:text="Use one" />
 
+        <!-- Closes the screen without changing anything -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/backButton"
             style="@style/Widget.Material3.Button.OutlinedButton"

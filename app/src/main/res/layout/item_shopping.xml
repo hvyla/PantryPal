@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One row in the shopping list. Used for both suggested items and items the user added -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/Widget.Material3.CardView.Outlined"
     android:layout_width="match_parent"
@@ -17,6 +18,7 @@
         android:orientation="horizontal"
         android:padding="14dp">
 
+        <!-- Left side: name, details and badge stacked on top of each other -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -36,6 +38,8 @@
                 android:layout_marginTop="2dp"
                 android:textColor="?android:attr/textColorSecondary" />
 
+            <!-- Colored badge (Expired / Out of stock / Running low). Hidden for manual entries,
+                 the color is set in code -->
             <TextView
                 android:id="@+id/reasonBadge"
                 android:layout_width="wrap_content"
@@ -51,6 +55,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- Right side: only shown for manual entries -->
         <CheckBox
             android:id="@+id/boughtCheck"
             android:layout_width="wrap_content"

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Section title in the shopping list ("Suggested from your pantry" / "Added by you").
+     The text is set by ShoppingAdapter -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/Text.Section"
     android:layout_width="match_parent"
