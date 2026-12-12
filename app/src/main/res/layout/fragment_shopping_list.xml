@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Shopping List page: title, add box, search box, then the list -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
 
+    <!-- Page title and a short explanation -->
     <TextView
         style="@style/Text.Title"
         android:layout_width="match_parent"
@@ -22,6 +24,7 @@
         android:text="Expired, out-of-stock and low items appear here automatically. Tap one to restock it."
         android:textColor="?android:attr/textColorSecondary" />
 
+    <!-- Row for adding your own item: text box on the left, Add button on the right -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -55,6 +58,7 @@
             android:text="Add" />
     </LinearLayout>
 
+    <!-- Search box, filters both sections of the list -->
     <com.google.android.material.textfield.TextInputLayout
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
@@ -73,6 +77,8 @@
             android:maxLines="1" />
     </com.google.android.material.textfield.TextInputLayout>
 
+    <!-- Takes up the rest of the screen. The list and the "empty" text sit on top of each other,
+         and only one of them is shown at a time -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -85,6 +91,7 @@
             android:clipToPadding="false"
             android:paddingBottom="16dp" />
 
+        <!-- Shown by the fragment when there is nothing on the list -->
         <TextView
             android:id="@+id/emptyText"
             android:layout_width="match_parent"

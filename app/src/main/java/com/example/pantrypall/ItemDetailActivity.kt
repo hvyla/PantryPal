@@ -24,6 +24,7 @@ class ItemDetailActivity : AppCompatActivity() {
         enableEdgeToEdge()
         val b = ActivityItemDetailBinding.inflate(layoutInflater)
         setContentView(b.root)
+        // Same as MainActivity: add padding so nothing is hidden behind the status bar or navigation bar
         ViewCompat.setOnApplyWindowInsetsListener(b.detailRoot) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -31,6 +32,7 @@ class ItemDetailActivity : AppCompatActivity() {
         }
 
         // ---- data received from the first Activity
+        // Each value is read with the same key it was sent with. The second value is the default if it is missing
         val id = intent.getLongExtra(EXTRA_ID, -1L)
         val name = intent.getStringExtra(EXTRA_NAME).orEmpty()
         val quantity = intent.getDoubleExtra(EXTRA_QUANTITY, 0.0)
@@ -41,6 +43,7 @@ class ItemDetailActivity : AppCompatActivity() {
         val minQuantity = intent.getDoubleExtra(EXTRA_MIN, 0.0)
         val notes = intent.getStringExtra(EXTRA_NOTES).orEmpty()
 
+        // Show the item's details on screen
         b.detailName.text = name
         b.detailQuantity.text = "Quantity: ${Format.qty(quantity)} $unit"
         b.detailCategory.text = "Category: $category"
@@ -51,14 +54,17 @@ class ItemDetailActivity : AppCompatActivity() {
         b.detailNotes.text = "Notes: " + notes.ifBlank { "none" }
 
         // ---- data sent back to the first Activity
+        // "Use one" sends the item's id back with RESULT_OK. The Pantry page then lowers its quantity by one
         b.usedButton.setOnClickListener {
             setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_ID, id))
             finish()
         }
+        // "Back" closes without a result, so nothing changes
         b.backButton.setOnClickListener { finish() }
     }
 
     companion object {
+        // Keys for the Intent extras. Both Activities use these so the names always match
         const val EXTRA_ID = "item_id"
         const val EXTRA_NAME = "item_name"
         const val EXTRA_QUANTITY = "item_quantity"
@@ -68,7 +74,7 @@ class ItemDetailActivity : AppCompatActivity() {
         const val EXTRA_EXPIRES_ON = "item_expires_on"
         const val EXTRA_MIN = "item_min"
         const val EXTRA_NOTES = "item_notes"
-        private const val NO_DATE = -1L
+        private const val NO_DATE = -1L // stands for "no expiry date", because an extra can't be null
 
         /** Builds the Intent that carries the item's data to this Activity. */
         fun intentFor(context: Context, item: PantryItem): Intent =
