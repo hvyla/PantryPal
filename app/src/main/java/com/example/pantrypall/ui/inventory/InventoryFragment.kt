@@ -1,15 +1,18 @@
 package com.example.pantrypall.ui.inventory
 
+import android.app.Activity
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.pantrypall.ItemDetailActivity
 import com.example.pantrypall.data.Options
 import com.example.pantrypall.data.StatusFilter
 import com.example.pantrypall.databinding.FragmentInventoryBinding
@@ -20,6 +23,18 @@ class InventoryFragment : Fragment() {
     private var _b: FragmentInventoryBinding? = null
     private val b get() = _b!!
     private val vm: InventoryViewModel by activityViewModels()
+
+    // Receives the result sent back by ItemDetailActivity ("Use one")
+    private val detailLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val id = result.data?.getLongExtra(ItemDetailActivity.EXTRA_ID, -1L) ?: -1L
+            val item = vm.allItems.value.orEmpty().firstOrNull { it.id == id }
+            if (item != null) {
+                vm.adjust(item, -1.0)
+                _b?.let { Snackbar.make(it.root, "Used one ${item.name}.", Snackbar.LENGTH_SHORT).show() }
+            }
+        }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
         _b = FragmentInventoryBinding.inflate(inflater, container, false)
@@ -34,7 +49,9 @@ class InventoryFragment : Fragment() {
             onDelete = { item ->
                 ItemEditor.confirmDelete(requireContext(), item) { vm.delete(item) }
             },
-            onAdjust = { item, delta -> vm.adjust(item, delta) }
+            onAdjust = { item, delta -> vm.adjust(item, delta) },
+            // Opens the second Activity and passes the item's data in the Intent
+            onDetails = { item -> detailLauncher.launch(ItemDetailActivity.intentFor(requireContext(), item)) }
         )
         b.itemList.layoutManager = LinearLayoutManager(requireContext())
         b.itemList.adapter = adapter

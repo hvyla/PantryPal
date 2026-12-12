@@ -48,7 +48,8 @@ object StatusBadge {
 class PantryItemAdapter(
     private val onClick: (PantryItem) -> Unit,
     private val onDelete: ((PantryItem) -> Unit)? = null,
-    private val onAdjust: ((PantryItem, Double) -> Unit)? = null
+    private val onAdjust: ((PantryItem, Double) -> Unit)? = null,
+    private val onDetails: ((PantryItem) -> Unit)? = null
 ) : ListAdapter<PantryItem, PantryItemAdapter.VH>(DIFF) {
 
     class VH(val b: ItemPantryBinding) : RecyclerView.ViewHolder(b.root)
@@ -71,6 +72,7 @@ class PantryItemAdapter(
         b.minusButton.setOnClickListener { onAdjust?.invoke(item, -1.0) }
         b.plusButton.setOnClickListener { onAdjust?.invoke(item, 1.0) }
         b.deleteButton.setOnClickListener { onDelete?.invoke(item) }
+        b.detailsButton.setOnClickListener { onDetails?.invoke(item) }
 
         b.badgeRow.removeAllViews()
         for (status in ItemRules.statuses(item, today)) {

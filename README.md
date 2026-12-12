@@ -17,6 +17,7 @@ Run the business-rule tests: `./gradlew test`
 - **Shopping list**: auto-built from expired, out-of-stock and running-low items, plus your own entries; check an entry to mark it bought (with Undo); search; tap a suggestion to restock it.
 - **Profile**: read-only until **Edit profile**, validation, saved confirmation, log out.
 - **Rules (SRS)**: Expired = before today · Expiring soon = today..+7 days · Running low = quantity < minimum.
+- **Two Activities (data transfer)**: tap the (i) button on a Pantry row → `ItemDetailActivity` receives the item through Intent extras and shows it; its **Use one** button returns the item id with `setResult`, and the Pantry page lowers that quantity by one.
 - Data persists between launches; each account only sees its own items.
 
 ## Code map
