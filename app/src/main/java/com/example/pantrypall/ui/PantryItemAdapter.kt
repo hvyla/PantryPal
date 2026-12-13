@@ -18,7 +18,9 @@ import com.example.pantrypall.util.DateUtils
 import com.example.pantrypall.util.Format
 
 /** Coloured, always-labelled status chip ("Expired", "Expiring soon", ...). */
+// Also used by the Shopping List so the badges look the same everywhere
 object StatusBadge {
+    // The color for each status (the colors are in res/values/colors.xml)
     fun colorFor(context: Context, status: ItemStatus): Int = ContextCompat.getColor(
         context,
         when (status) {
@@ -29,6 +31,7 @@ object StatusBadge {
         }
     )
 
+    // The text for each status. There is always text, so the badge doesn't rely on color alone
     fun label(status: ItemStatus) = when (status) {
         ItemStatus.EXPIRED -> "Expired"
         ItemStatus.EXPIRING_SOON -> "Expiring soon"
@@ -36,6 +39,8 @@ object StatusBadge {
         ItemStatus.RUNNING_LOW -> "Running low"
     }
 
+    // Colors the badge background. mutate() gives this badge its own copy of the background,
+    // otherwise changing one badge's color would change all of them
     fun tint(view: TextView, color: Int) {
         view.background = view.background.mutate().also { it.setTint(color) }
     }
@@ -46,17 +51,19 @@ object StatusBadge {
  * (no callbacks for delete/adjust), by the Dashboard's recent items.
  */
 class PantryItemAdapter(
-    private val onClick: (PantryItem) -> Unit,
-    private val onDelete: ((PantryItem) -> Unit)? = null,
-    private val onAdjust: ((PantryItem, Double) -> Unit)? = null,
-    private val onDetails: ((PantryItem) -> Unit)? = null
+    private val onClick: (PantryItem) -> Unit,                    // tapping the row
+    private val onDelete: ((PantryItem) -> Unit)? = null,         // delete button
+    private val onAdjust: ((PantryItem, Double) -> Unit)? = null, // + and - buttons
+    private val onDetails: ((PantryItem) -> Unit)? = null         // details button (opens ItemDetailActivity)
 ) : ListAdapter<PantryItem, PantryItemAdapter.VH>(DIFF) {
 
+    // Holds the views of one row
     class VH(val b: ItemPantryBinding) : RecyclerView.ViewHolder(b.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
         VH(ItemPantryBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
+    // Fills in one row with the item's data
     override fun onBindViewHolder(holder: VH, position: Int) {
         val item = getItem(position)
         val b = holder.b
@@ -68,12 +75,15 @@ class PantryItemAdapter(
         b.expiryText.text = expiryText(item, today)
         b.root.setOnClickListener { onClick(item) }
 
+        // The buttons row is hidden in compact mode (Dashboard). ?.invoke only calls the function if it was given
         b.actionsRow.isVisible = onDelete != null || onAdjust != null
         b.minusButton.setOnClickListener { onAdjust?.invoke(item, -1.0) }
         b.plusButton.setOnClickListener { onAdjust?.invoke(item, 1.0) }
         b.deleteButton.setOnClickListener { onDelete?.invoke(item) }
         b.detailsButton.setOnClickListener { onDetails?.invoke(item) }
 
+        // Badges: remove the old ones first because rows are recycled,
+        // then add one badge for each status the item has (it can have more than one)
         b.badgeRow.removeAllViews()
         for (status in ItemRules.statuses(item, today)) {
             val badge = LayoutInflater.from(ctx).inflate(R.layout.view_badge, b.badgeRow, false) as TextView
@@ -81,15 +91,16 @@ class PantryItemAdapter(
             StatusBadge.tint(badge, StatusBadge.colorFor(ctx, status))
             b.badgeRow.addView(badge)
         }
-        b.badgeRow.isVisible = b.badgeRow.childCount > 0
+        b.badgeRow.isVisible = b.badgeRow.childCount > 0 // hide the row if there are no badges
     }
 
+    // Builds the expiry text, e.g. "Expires in 3 days (date)" or "Expired 2 days ago (date)"
     private fun expiryText(item: PantryItem, today: Long): String {
         val e = item.expiresOn ?: return "No expiration date"
-        val d = e - today
+        val d = e - today // days left. Negative means it already expired
         val date = DateUtils.display(e)
         return when {
-            d < 0 -> "Expired ${-d} day${if (-d == 1L) "" else "s"} ago ($date)"
+            d < 0 -> "Expired ${-d} day${if (-d == 1L) "" else "s"} ago ($date)" // "day" or "days"
             d == 0L -> "Expires today ($date)"
             d == 1L -> "Expires tomorrow ($date)"
             else -> "Expires in $d days ($date)"
@@ -97,9 +108,10 @@ class PantryItemAdapter(
     }
 
     companion object {
+        // DiffUtil compares the old and new list so only the changed rows are redrawn
         private val DIFF = object : DiffUtil.ItemCallback<PantryItem>() {
-            override fun areItemsTheSame(a: PantryItem, b: PantryItem) = a.id == b.id
-            override fun areContentsTheSame(a: PantryItem, b: PantryItem) = a == b
+            override fun areItemsTheSame(a: PantryItem, b: PantryItem) = a.id == b.id // same item?
+            override fun areContentsTheSame(a: PantryItem, b: PantryItem) = a == b    // same data?
         }
     }
 }

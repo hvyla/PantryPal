@@ -21,12 +21,15 @@ import kotlinx.coroutines.launch
  * same items and the Dashboard can jump to a pre-filtered Pantry list.
  */
 class InventoryViewModel(app: Application) : AndroidViewModel(app) {
-    private val repo = getApplication<PantryApp>().repository
+    private val repo = getApplication<PantryApp>().repository // the shared repo from PantryApp
 
-    val allItems: LiveData<List<PantryItem>> = repo.items
-    val currentUser = repo.currentUser
+    val allItems: LiveData<List<PantryItem>> = repo.items // every item of the signed in user, updates by itself
+    val currentUser = repo.currentUser                    // used by the Dashboard to greet the user
 
+    // map{} builds a new LiveData from allItems, so these update every time the items change
+    // Counts for the Dashboard cards (total, expired, expiring soon, low)
     val stats: LiveData<DashboardStats> = allItems.map { ItemRules.stats(it, DateUtils.todayEpochDay()) }
+    // The 5 most recently changed items, shown on the Dashboard
     val recent: LiveData<List<PantryItem>> =
         allItems.map { list -> list.sortedByDescending { it.updatedAt }.take(5) }
 
@@ -36,6 +39,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     val location = MutableLiveData<String?>(null)
     val status = MutableLiveData(StatusFilter.ALL)
 
+    // The list the Pantry page shows. It is rebuilt when the items or any of the filters change
     val filtered = MediatorLiveData<List<PantryItem>>().apply {
         fun recompute() {
             val items = allItems.value.orEmpty()
@@ -43,10 +47,11 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             val loc = location.value
             val st = status.value ?: StatusFilter.ALL
             val today = DateUtils.todayEpochDay()
+            // An item is shown only if it passes all three filters
             value = items.filter {
-                (q.isEmpty() || it.name.contains(q, ignoreCase = true)) &&
-                    (loc == null || it.location == loc) &&
-                    ItemRules.matches(it, st, today)
+                (q.isEmpty() || it.name.contains(q, ignoreCase = true)) && // name contains the search text
+                    (loc == null || it.location == loc) &&                  // in the chosen location
+                    ItemRules.matches(it, st, today)                        // has the chosen status
             }
         }
         addSource(allItems) { recompute() }
@@ -55,6 +60,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         addSource(status) { recompute() }
     }
 
+    // One time messages for the Snackbar (success or error). Event makes sure each shows only once
     val message = MutableLiveData<Event<String>>()
 
     /** Used by the Dashboard cards: set a status filter and clear the others. */
@@ -64,9 +70,13 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         status.value = filter
     }
 
+    // The functions below run in the background (viewModelScope) because the database can't be used
+    // on the main thread. The repo returns an error message, or null if it worked
+
+    // Adds a new item or updates an existing one
     fun save(item: PantryItem, successMessage: String) = viewModelScope.launch {
         val err = repo.saveItem(item)
-        message.value = Event(err ?: successMessage)
+        message.value = Event(err ?: successMessage) // show the error if there is one, otherwise the success message
     }
 
     fun delete(item: PantryItem) = viewModelScope.launch {
@@ -74,10 +84,13 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         message.value = Event(err ?: "${item.name} deleted.")
     }
 
+    // Changes the quantity by delta (+1 or -1 from the buttons). The repo stops it from going below 0.
+    // No message on success, so tapping +/- quickly does not fill the screen with Snackbars
     fun adjust(item: PantryItem, delta: Double) = viewModelScope.launch {
         repo.adjustQuantity(item, delta)?.let { message.value = Event(it) }
     }
 
+    // "Add sample items" button on the Dashboard
     fun addSamples() = viewModelScope.launch {
         message.value = Event(repo.addSampleItems() ?: "Sample items added.")
     }
